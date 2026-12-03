@@ -1,4 +1,5 @@
 const COLORS = ["#087e83", "#cf7336", "#477ca8", "#b95046", "#7560a8", "#638d49", "#b65a81", "#357a68"];
+const COMPARE_COLORS = ["#0068b4", "#c44416", "#00865a", "#b04a86", "#8b6500", "#5e4fa2"];
 const COUNTRY_ZH = {
   Argentina: "阿根廷", Australia: "澳大利亚", Belgium: "比利时", Brazil: "巴西", Chile: "智利",
   Croatia: "克罗地亚", Czechoslovakia: "捷克斯洛伐克", Denmark: "丹麦", England: "英格兰", France: "法国",
@@ -417,6 +418,10 @@ function renderProfile() {
   const squadYears = [...new Set(countrySquads.map((row) => row.edition_year))].sort((a, b) => a - b);
   if (!squadYears.includes(Number(state.profileYear))) state.profileYear = String(squadYears.at(-1) || "");
   const selectedSquad = countrySquads.filter((row) => row.edition_year === Number(state.profileYear));
+  const profilePlacement = editionPlacementLabels(
+    state.rows.filter((row) => row.edition_year === Number(state.profileYear)),
+    Number(state.profileYear),
+  ).get(state.profileCountry) || "未收录";
   const hasClubData = selectedSquad.some((player) => player.club);
   const positionLabels = { GK: "门将", DF: "后卫", MF: "中场", FW: "前锋" };
   const goalHeatmapHtml = renderGoalPositionMap(state.data.goal_position_maps, squadCountry, state.profileYear)
@@ -445,7 +450,7 @@ function renderProfile() {
           <div><h2>${state.profileYear ? `${esc(state.profileYear)} 年` : "世界杯历届"}国家队阵容</h2><p class="section-note">${selectedSquad.length ? `共 ${number(selectedSquad.length)} 名球员` : "该队暂无可用阵容记录"} · <a class="data-link" href="https://github.com/jfjelstul/worldcup" target="_blank" rel="noreferrer">Fjelstul World Cup Database</a> · <a class="data-link" href="https://github.com/openfootball/worldcup.json" target="_blank" rel="noreferrer">OpenFootball</a></p></div>
           ${squadYears.length ? `<label class="control compact">世界杯届次<select id="squad-year">${squadYears.map((year) => `<option value="${year}" ${String(year) === state.profileYear ? "selected" : ""}>${year}</option>`).join("")}</select></label>` : ""}
         </div>
-        <section class="panel table-panel squad-table"><div class="panel-heading"><h3>${esc(countryLabel(state.profileCountry))} · ${state.profileYear || "世界杯"}</h3><span class="panel-unit">号码 · 球员 · 位置</span></div>
+        <section class="panel table-panel squad-table"><div class="panel-heading"><h3>${esc(countryLabel(state.profileCountry))} · ${state.profileYear || "世界杯"}</h3><span class="panel-unit">当届名次：<span class="placement-badge">${esc(profilePlacement)}</span></span></div>
           <div class="table-scroll"><table><thead><tr><th>号码</th><th>球员</th><th>位置</th>${hasClubData ? "<th>所属俱乐部</th>" : ""}</tr></thead><tbody>${squadRowsHtml || `<tr><td colspan="${hasClubData ? 4 : 3}" class="empty-state">暂无阵容资料</td></tr>`}</tbody></table></div>
         </section>
       </section>
@@ -497,8 +502,8 @@ function renderLineChart(series, years, unit) {
       lastIndex = index;
     }
     if (segment.length) segments.push(segment);
-    const paths = segments.map((part) => `<polyline points="${part.map((point) => `${xAt(point.year)},${yAt(point.value)}`).join(" ")}" fill="none" stroke="${item.color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
-    const circles = points.map((point) => `<circle cx="${xAt(point.year)}" cy="${yAt(point.value)}" r="4" fill="${item.color}"><title>${item.label} ${point.year}: ${number(point.value)} ${unit}</title></circle>`).join("");
+    const paths = segments.map((part) => `<polyline points="${part.map((point) => `${xAt(point.year)},${yAt(point.value)}`).join(" ")}" fill="none" stroke="${item.color}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+    const circles = points.map((point) => `<circle cx="${xAt(point.year)}" cy="${yAt(point.value)}" r="4.5" fill="${item.color}" stroke="#fff" stroke-width="1.5"><title>${item.label} ${point.year}: ${number(point.value)} ${unit}</title></circle>`).join("");
     return `${paths}${circles}`;
   }).join("");
   return `<div class="chart-wrap"><svg class="line-svg" role="img" aria-label="逐届进球折线图，单位：${unit}" viewBox="0 0 ${width} ${height}">${grid}${lines}${xLabels}<text class="axis-label" x="${width - 4}" y="18" text-anchor="end">${unit}</text></svg></div>`;
@@ -533,7 +538,7 @@ function renderCompare() {
     return {
       name: row.country,
       label: countryLabel(row.country),
-      color: COLORS[index % COLORS.length],
+      color: COMPARE_COLORS[index % COMPARE_COLORS.length],
       points: state.data.years.map((year) => {
         const edition = editions.find((row) => row.year === year);
         return { year, value: edition ? (state.compareMode === "goals" ? edition.goals : edition.average) : null };
@@ -547,7 +552,7 @@ function renderCompare() {
       <div class="compare-layout">
         <section class="panel compare-picker"><h3>选择国家队</h3><p>添加或移除国家队。队名沿用数据来源写法。</p>
           <select id="compare-add" aria-label="选择要添加的国家队">${options}</select><button class="add-button" id="compare-add-button" type="button">添加到比较</button>
-          <div class="selected-list">${selectedRows.map((row) => `<div class="selected-country"><span>${esc(countryLabel(row.country))}</span><button class="remove-country" data-remove="${esc(row.country)}" type="button" aria-label="移除${esc(countryLabel(row.country))}">×</button></div>`).join("") || '<span class="section-note">请选择国家队</span>'}</div>
+          <div class="selected-list">${selectedRows.map((row, index) => `<div class="selected-country"><span class="selected-country-label"><i class="legend-swatch" style="background:${COMPARE_COLORS[index % COMPARE_COLORS.length]}"></i>${esc(countryLabel(row.country))}</span><button class="remove-country" data-remove="${esc(row.country)}" type="button" aria-label="移除${esc(countryLabel(row.country))}">×</button></div>`).join("") || '<span class="section-note">请选择国家队</span>'}</div>
         </section>
         <div class="compare-main">
           <section class="panel"><div class="panel-heading"><h3>${state.compareMode === "goals" ? "逐届进球趋势" : "逐届场均趋势"}</h3><span class="panel-unit">单位：${state.compareMode === "goals" ? "球/届" : "球/场"}</span></div>${renderLineChart(series, state.data.years, state.compareMode === "goals" ? "球/届" : "球/场")}<div class="chart-legend">${series.map((item) => `<span class="legend-item"><i class="legend-swatch" style="background:${item.color}"></i>${esc(item.label)}</span>`).join("")}</div></section>
@@ -676,6 +681,99 @@ function renderHeatmap() {
   document.querySelectorAll("[data-country]").forEach((button) => button.addEventListener("click", () => openCountryProfile(button.dataset.country)));
 }
 
+function editionPlacementLabels(rows, year) {
+  const labels = new Map();
+  const teamRows = new Map();
+  for (const row of rows) {
+    if (!teamRows.has(row.country)) teamRows.set(row.country, []);
+    teamRows.get(row.country).push(row);
+  }
+  const assignMatchPlaces = (matchRows, winnerLabel, loserLabel) => {
+    for (const row of matchRows) {
+      const won = row.result === "胜" || (row.result !== "负" && row.goals_for > row.goals_against);
+      const lost = row.result === "负" || (row.result !== "胜" && row.goals_for < row.goals_against);
+      if (won) labels.set(row.country, winnerLabel);
+      else if (lost) labels.set(row.country, loserLabel);
+    }
+  };
+  const roundOf = (row, pattern) => pattern.test(String(row.round || ""));
+  const finalRows = rows.filter((row) => /^final$/i.test(String(row.round || "").trim()));
+  const thirdRows = rows.filter((row) => /third[ -]?place|match for third place/i.test(String(row.round || "")));
+
+  if (year === 1950) {
+    const standings = new Map();
+    for (const row of rows.filter((item) => /^final round$/i.test(String(item.round || "").trim()))) {
+      const standing = standings.get(row.country) || { points: 0, goalsFor: 0, goalsAgainst: 0 };
+      standing.goalsFor += row.goals_for;
+      standing.goalsAgainst += row.goals_against;
+      if (row.result === "胜") standing.points += 2;
+      else if (row.result === "平") standing.points += 1;
+      standings.set(row.country, standing);
+    }
+    const ordered = [...standings.entries()].sort((a, b) =>
+      b[1].points - a[1].points
+      || (b[1].goalsFor - b[1].goalsAgainst) - (a[1].goalsFor - a[1].goalsAgainst)
+      || b[1].goalsFor - a[1].goalsFor
+    );
+    ["冠军", "亚军", "季军", "第4名"].forEach((label, index) => {
+      if (ordered[index]) labels.set(ordered[index][0], label);
+    });
+  } else {
+    assignMatchPlaces(finalRows, "冠军", "亚军");
+    assignMatchPlaces(thirdRows, "季军", "第4名");
+  }
+
+  const hasThirdPlace = thirdRows.length > 0;
+  const roundsByTeam = new Map([...teamRows.entries()].map(([country, records]) => [
+    country,
+    new Set(records.map((row) => String(row.round || "").toLowerCase().trim())),
+  ]));
+  const assignEliminated = (pattern, laterPatterns, label) => {
+    for (const row of rows) {
+      if (!roundOf(row, pattern) || row.result !== "负") continue;
+      const rounds = roundsByTeam.get(row.country) || new Set();
+      if (laterPatterns.some((later) => [...rounds].some((name) => later.test(name)))) continue;
+      if (!labels.has(row.country)) labels.set(row.country, label);
+    }
+  };
+  const finalRoundPattern = /^final$/i;
+  const thirdRoundPattern = /third[ -]?place|match for third place/i;
+  const semiPattern = /semi[ -]?final/i;
+  const quarterPattern = /quarter[ -]?final/i;
+  const round16Pattern = /round of 16/i;
+  const round32Pattern = /round of 32/i;
+
+  if (!hasThirdPlace) {
+    for (const row of rows.filter((item) => roundOf(item, semiPattern) && item.result === "负")) {
+      if (!labels.has(row.country)) labels.set(row.country, "并列第3–4名");
+    }
+  }
+  assignEliminated(round32Pattern, [round16Pattern, quarterPattern, semiPattern, thirdRoundPattern, finalRoundPattern], "第17–32名");
+  assignEliminated(round16Pattern, [quarterPattern, semiPattern, thirdRoundPattern, finalRoundPattern], "第9–16名");
+  assignEliminated(quarterPattern, [semiPattern, thirdRoundPattern, finalRoundPattern], "第5–8名");
+
+  if (year === 1934 || year === 1938) {
+    const openingRound = year === 1934 ? /preliminary round/i : /first round/i;
+    assignEliminated(openingRound, [quarterPattern, semiPattern, thirdRoundPattern, finalRoundPattern], "第9–16名");
+  }
+  assignEliminated(semiPattern, [thirdRoundPattern, finalRoundPattern], hasThirdPlace ? "止步四强" : "并列第3–4名");
+
+  for (const [country, records] of teamRows) {
+    if (labels.has(country)) continue;
+    const groupMatches = records.filter((row) => /^(matchday|first round|final round)/i.test(String(row.round || ""))).length;
+    if ((year === 1974 || year === 1978) && groupMatches > 3) labels.set(country, "第5–8名");
+    else if (year === 1982 && groupMatches > 3) labels.set(country, "第5–12名");
+    else if (year === 1930 || year === 1950) labels.set(country, "第5–13名");
+    else if (year >= 1954 && year <= 1978) labels.set(country, "第9–16名");
+    else if (year === 1982) labels.set(country, "第13–24名");
+    else if (year >= 1986 && year <= 1994) labels.set(country, "第17–24名");
+    else if (year >= 1998 && year <= 2022) labels.set(country, "第17–32名");
+    else if (year === 2026) labels.set(country, "第33–48名");
+    else labels.set(country, "止步小组赛");
+  }
+  return labels;
+}
+
 function renderParticipants() {
   setPageHeading("世界杯各届参赛队名单", "按届次查看世界杯参赛国家队和当届比赛数据。");
   const yearRows = state.rows.filter((row) => row.edition_year === Number(state.participantYear));
@@ -688,17 +786,19 @@ function renderParticipants() {
   teams.sort((a, b) => state.participantSort === "goals"
     ? b.goals_for - a.goals_for || countryLabel(a.country).localeCompare(countryLabel(b.country), "zh-CN")
     : countryLabel(a.country).localeCompare(countryLabel(b.country), "zh-CN"));
+  const placements = editionPlacementLabels(yearRows, Number(state.participantYear));
   const goals = yearRows.reduce((total, row) => total + row.goals_for, 0);
   const matches = yearRows.length / 2;
   const tableRows = teams.map((team, index) => `
     <tr><td class="rank-cell">${number(index + 1)}</td>
       <td class="country-name-cell"><button class="country-link" data-country="${esc(team.country)}" type="button">${esc(countryLabel(team.country))}</button></td>
+      <td><span class="placement-badge">${esc(placements.get(team.country) || "止步小组赛")}</span></td>
       <td>${number(team.matches)}</td><td>${number(team.wins)} / ${number(team.draws)} / ${number(team.losses)}</td>
       <td>${number(team.goals_for)}</td><td>${number(team.goals_against)}</td><td>${team.goal_difference > 0 ? "+" : ""}${number(team.goal_difference)}</td></tr>`).join("");
   document.getElementById("view-root").innerHTML = `
     <section class="view-section">
       <div class="section-head">
-        <div><h2>${esc(state.participantYear)} 年世界杯</h2><p class="section-note">点击国家队名查看该届阵容；同一支队伍只列一次</p></div>
+        <div><h2>${esc(state.participantYear)} 年世界杯</h2><p class="section-note">点击国家队名查看该届阵容；同轮出局按名次区间标注</p></div>
         <div class="controls">
           <label class="control compact">世界杯届次<select id="participant-year">${state.data.years.map((year) => `<option value="${year}" ${String(year) === String(state.participantYear) ? "selected" : ""}>${year}</option>`).join("")}</select></label>
           <label class="control compact">排序<select id="participant-sort"><option value="name" ${state.participantSort === "name" ? "selected" : ""}>国家队名称</option><option value="goals" ${state.participantSort === "goals" ? "selected" : ""}>总进球</option></select></label>
@@ -714,8 +814,8 @@ function renderParticipants() {
       </div>
       <section class="panel table-panel">
         <div class="panel-heading"><h3>${esc(state.participantYear)} 年参赛国家队</h3><span class="panel-unit">胜 / 平 / 负；单位：球</span></div>
-        <div class="table-scroll"><table class="participant-table"><thead><tr><th>#</th><th>国家队</th><th>比赛场数</th><th>胜 / 平 / 负</th><th>进球</th><th>失球</th><th>净胜球</th></tr></thead>
-        <tbody>${tableRows || '<tr><td colspan="7" class="empty-state">没有符合条件的国家队</td></tr>'}</tbody></table></div>
+        <div class="table-scroll"><table class="participant-table"><thead><tr><th>序号</th><th>国家队</th><th>当届名次</th><th>比赛场数</th><th>胜 / 平 / 负</th><th>进球</th><th>失球</th><th>净胜球</th></tr></thead>
+        <tbody>${tableRows || '<tr><td colspan="8" class="empty-state">没有符合条件的国家队</td></tr>'}</tbody></table></div>
       </section>
     </section>`;
   document.getElementById("participant-year").addEventListener("change", (event) => {

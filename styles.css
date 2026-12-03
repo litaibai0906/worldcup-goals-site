@@ -90,7 +90,7 @@ h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 750; }
 .bar-value { font-size: 12px; fill: #26353b; font-weight: 700; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 9px 16px; padding: 0 18px 14px; }
 .legend-item { display: inline-flex; align-items: center; gap: 7px; color: #526068; font-size: 11px; }
-.legend-swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend-swatch { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
 
 .table-panel { overflow: hidden; }
 .table-scroll { overflow: auto; max-height: 680px; }
@@ -161,6 +161,7 @@ tbody tr:hover { background: #f4f8f7; }
 .add-button:hover { background: #06686c; }
 .selected-list { display: grid; gap: 5px; margin-top: 14px; }
 .selected-country { display: flex; justify-content: space-between; align-items: center; min-height: 32px; border-bottom: 1px solid #edf0f0; font-size: 12px; }
+.selected-country-label { display: inline-flex; align-items: center; gap: 8px; }
 .remove-country { border: 0; background: transparent; color: #77858a; width: 28px; height: 28px; border-radius: 4px; font-size: 17px; line-height: 1; }
 .remove-country:hover { color: var(--red); background: #fbefee; }
 .segmented { display: inline-flex; border: 1px solid #cbd4d4; border-radius: 5px; padding: 3px; background: white; }
@@ -188,7 +189,8 @@ tbody tr:hover { background: #f4f8f7; }
 .participant-stats > div:last-child { border-right: 0; }
 .participant-stats span { display: block; color: var(--muted); font-size: 11px; margin-bottom: 7px; }
 .participant-stats strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.participant-table { min-width: 620px; }
+.participant-table { min-width: 760px; }
+.placement-badge { display: inline-flex; align-items: center; min-height: 23px; padding: 3px 8px; border-radius: 999px; background: #eaf0f7; color: #294b70; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .data-link { color: #176b6e; font-size: 11px; text-decoration: none; white-space: nowrap; }
 .data-links { display: flex; flex-wrap: wrap; justify-content: end; gap: 12px; }
 .data-link:hover { text-decoration: underline; }
